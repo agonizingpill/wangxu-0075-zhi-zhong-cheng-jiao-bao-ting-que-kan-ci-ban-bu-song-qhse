@@ -3,7 +3,7 @@ from fastapi import APIRouter,Depends
 
 from core.access import allow
 from core.db import transaction
-from domain import editions,morning_differences,refill_forecasts,refill_receipts,van_dispatch
+from domain import editions,morning_differences,refill_forecasts,refill_receipts,van_dispatch,van_reservations
 from domain.contracts import AcceptInput,DispatchInput,MissingInput,MorningInput,RunningHistory
 
 router = APIRouter(tags=["报亭缺刊与次班补发"])
@@ -48,6 +48,12 @@ def history(code: str,body: RunningHistory,_actor=Depends(allow("admin"))):
 def forecast(code: str,issue: str,_actor=Depends(allow("operator","admin"))):
     with transaction() as c:
         return refill_forecasts.request(c,code,issue)
+
+
+@router.get("/kiosks/{code}/editions/{issue}/vans/{van}/reservation")
+def reservation(code: str,issue: str,van: str,_actor=Depends(allow())):
+    with transaction() as c:
+        return van_reservations.lookup(c,code,issue,van)
 
 
 @router.post("/kiosks/{code}/editions/{issue}/vans/{van}/dispatch",status_code=201)
